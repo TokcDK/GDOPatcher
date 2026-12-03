@@ -150,6 +150,7 @@ namespace GDOPatcher
                 if (armor.BodyTemplate != null && !armor.BodyTemplate.FirstPersonFlags.HasFlag(BipedObjectFlag.Body)) continue;
                 if (armor.MajorFlags.HasFlag(Armor.MajorFlag.NonPlayable)) continue;
                 if (!armor.TemplateArmor.IsNull) continue;
+                if (armor.EditorID == null) continue;
                 if (IsAlreadyPatched(armor)) continue;
 
                 pending.Clear();
@@ -185,7 +186,13 @@ namespace GDOPatcher
                 if (armor.HasKeyword(Skyrim.Keyword.ArmorMaterialOrcish)) pending.Add(SPIKEArmorOrcish);
 
                 // without Requiem redguard sets have no keyword, so match by name instead
-                if (!requiem && (armor.NamedFieldsContain("Redguard") || armor.NamedFieldsContain("Hammerfell") || armor.NamedFieldsContain("Alik'r")))
+                if (!requiem && 
+                    (armor.NamedFieldsContain("Redguard") 
+                    || armor.EditorID.Contains("Redguard") 
+                    || armor.NamedFieldsContain("Hammerfell") 
+                    || armor.EditorID.Contains("Hammerfell") 
+                    || armor.NamedFieldsContain("Alik'r") 
+                    || armor.EditorID.Contains("Alikr")))
                     pending.Add(SPIKERedguardMerc);
 
                 if (armor.HasKeyword(Skyrim.Keyword.ArmorMaterialScaled)) pending.Add(SPIKEArmorScaleShiny);
