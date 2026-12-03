@@ -1,8 +1,8 @@
 {
   "Nickname": "GDOPatcher",
   "Visibility": "Visible",
-  "OneLineDescription": "",
-  "LongDescription": "",
+  "OneLineDescription": "Adds Guard Dialogue Overhaul (GDO) keywords to armor and weapons so guards react to the player's gear.",
+  "LongDescription": "Guard Dialogue Overhaul gives guards extra lines that play only when the player's equipped armor or weapon carries one of its SPIKE keywords. Many armor and weapon mods (and Requiem) never add these keywords, so guards have nothing to say about that gear.\n\nThis patcher scans every enabled, playable, non-templated body armor and weapon and adds the matching GDO keyword based on its material and type - for example iron, steel, elven and Imperial weapons, and leather, steel, Imperial, Orcish and other armor sets. It also handles special cases (Miraak's swords, vampire armor, Falmer gear, the Companions cuirass) and, when Requiem is present, maps its armor-set keywords and Redguard/Hammerfell/Alik'r sets. Items that already carry a GDO keyword are skipped, and all changes are written to a separate patch plugin. Guard Dialogue Overhaul must be enabled; its file name is set in the patcher settings.",
   "PreferredAutoVersioning": "Default",
   "RequiredMods": [],
   "TargetedReleases": []

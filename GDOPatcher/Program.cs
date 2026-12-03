@@ -111,8 +111,7 @@ namespace GDOPatcher
             (Skyrim.Keyword.WeapMaterialSteel, Skyrim.Keyword.WeapTypeSword, new[] { SPIKEWeapSteelSword }),
         };
 
-        // Armor rules: match condition -> GDO keyword to add. A null keyword stops the record
-        // at that point (the Companions cuirass is left untagged and never reaches later rules).
+        // Requiem armor-set rules, applied before the vanilla ones
         private static readonly (Func<IArmorGetter, bool> Match, FormLink<IKeywordGetter>? Keyword)[] RequiemArmorRules =
         {
             (a => a.HasKeyword(REQ_ArmorSet_Aetherium), SPIKEArmorDwarven),
@@ -133,6 +132,8 @@ namespace GDOPatcher
                   || a.NamedFieldsContain("Alik'r") || a.EditorID!.Contains("Alikr"), SPIKERedguardMerc),
         };
 
+        // Vanilla armor rules: match condition -> GDO keyword to add. A null keyword stops the
+        // record at that point (the Companions cuirass gets no steel keyword and skips later rules).
         private static readonly (Func<IArmorGetter, bool> Match, FormLink<IKeywordGetter>? Keyword)[] VanillaArmorRules =
         {
             (a => a.HasKeyword(Skyrim.Keyword.ArmorDarkBrotherhood), SPIKEArmorAssassin),
