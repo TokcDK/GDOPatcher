@@ -111,6 +111,69 @@ namespace GDOPatcher
             (Skyrim.Keyword.WeapMaterialSteel, Skyrim.Keyword.WeapTypeSword, new[] { SPIKEWeapSteelSword }),
         };
 
+        // Armor rules: match condition -> GDO keyword to add. A null keyword stops the record
+        // at that point (the Companions cuirass is left untagged and never reaches later rules).
+        private static readonly (Func<IArmorGetter, bool> Match, FormLink<IKeywordGetter>? Keyword)[] RequiemArmorRules =
+        {
+            (a => a.HasKeyword(REQ_ArmorSet_Aetherium), SPIKEArmorDwarven),
+            (a => a.HasKeyword(REQ_ArmorSet_AncientNord), SPIKEArmorStinksDeath),
+            (a => a.HasKeyword(REQ_ArmorSet_AncientShrouded), SPIKEArmorAssassin),
+            (a => a.HasKeyword(REQ_ArmorSet_Fur), SPIKEArmorWeak),
+            (a => a.HasKeyword(REQ_ArmorSet_ImperialLegate), SPIKEArmorImperial),
+            (a => a.HasKeyword(REQ_ArmorSet_Hammerfell), SPIKERedguardMerc),
+            (a => a.HasKeyword(REQ_ArmorSet_Wolf), SPIKEArmorTrueNord),
+        };
+
+        // without Requiem redguard sets have no keyword, so match by name instead
+        // (the loop skips records without an EditorID, so the null-forgiving operator is safe here)
+        private static readonly (Func<IArmorGetter, bool> Match, FormLink<IKeywordGetter>? Keyword)[] NameArmorRules =
+        {
+            (a => a.NamedFieldsContain("Redguard") || a.EditorID!.Contains("Redguard")
+                  || a.NamedFieldsContain("Hammerfell") || a.EditorID!.Contains("Hammerfell")
+                  || a.NamedFieldsContain("Alik'r") || a.EditorID!.Contains("Alikr"), SPIKERedguardMerc),
+        };
+
+        private static readonly (Func<IArmorGetter, bool> Match, FormLink<IKeywordGetter>? Keyword)[] VanillaArmorRules =
+        {
+            (a => a.HasKeyword(Skyrim.Keyword.ArmorDarkBrotherhood), SPIKEArmorAssassin),
+            (a => a.HasKeyword(Skyrim.Keyword.ArmorMaterialDragonplate), SPIKEArmorDragonBone),
+            (a => a.HasKeyword(Skyrim.Keyword.ArmorMaterialDragonscale), SPIKEArmorDragonScale),
+            (a => a.HasKeyword(Skyrim.Keyword.ArmorMaterialDwarven), SPIKEArmorDwarven),
+            (a => a.HasKeyword(Skyrim.Keyword.ArmorMaterialEbony), SPIKEArmorEbony),
+            (a => a.HasKeyword(Update.Keyword.ArmorMaterialFalmer), SPIKEArmorStinksDeath),
+            (a => a.HasKeyword(Dawnguard.Keyword.DLC1ArmorMaterielFalmerHeavy)
+                  || a.HasKeyword(Dawnguard.Keyword.DLC1ArmorMaterielFalmerHeavyOriginal), SPIKEArmorStinksDeath),
+            (a => a.HasKeyword(Dawnguard.Keyword.DLC1ArmorMaterialFalmerHardened), SPIKEArmorStinksDeath),
+            (a => a.HasKeyword(Skyrim.Keyword.ArmorMaterialDaedric), SPIKEArmorFancyBlack),
+            (a => a.HasKeyword(Skyrim.Keyword.ArmorMaterialHide) && !a.HasKeyword(Skyrim.Keyword.ArmorMaterialScaled), SPIKEArmorLeather),
+            (a => a.HasKeyword(Skyrim.Keyword.ArmorMaterialImperialHeavy), SPIKEArmorImperial),
+            (a => a.HasKeyword(Skyrim.Keyword.ArmorMaterialImperialLight) && !a.HasKeyword(Skyrim.Keyword.ArmorMaterialImperialStudded), SPIKEArmorImperialScout),
+            (a => a.HasKeyword(Skyrim.Keyword.ArmorMaterialImperialStudded), SPIKEArmorImperial),
+            (a => a.HasKeyword(Skyrim.Keyword.ArmorMaterialIron), SPIKEArmorIron),
+            (a => a.HasKeyword(Skyrim.Keyword.ArmorMaterialLeather), SPIKEArmorLeather),
+            (a => a.HasKeyword(Dragonborn.Keyword.DLC2ArmorMaterialMoragTong), SPIKEArmorAssassin),
+            (a => a.HasKeyword(Skyrim.Keyword.ArmorMaterialOrcish), SPIKEArmorOrcish),
+            (a => a.HasKeyword(Skyrim.Keyword.ArmorMaterialScaled), SPIKEArmorScaleShiny),
+            (a => a.HasKeyword(Skyrim.Keyword.ArmorMaterialSteel) && a.FormKey.Equals(Skyrim.Armor.ArmorCompanionsCuirass), null),
+            (a => a.HasKeyword(Skyrim.Keyword.ArmorMaterialSteel), SPIKEArmorSteel),
+            (a => a.HasKeyword(Skyrim.Keyword.ArmorMaterialSteelPlate), SPIKEArmorSteelPlate),
+            (a => a.HasKeyword(Skyrim.Keyword.ArmorMaterialStormcloak), SPIKEArmorSons),
+            (a => a.HasKeyword(Update.Keyword.ArmorMaterialBearStormcloak), SPIKEArmorSonsBear),
+            (a => a.HasKeyword(Skyrim.Keyword.ArmorMaterialStudded), SPIKEArmorBrigand),
+            (a => a.HasKeyword(Update.Keyword.ArmorMaterialThievesGuild)
+                  || a.HasKeyword(Update.Keyword.ArmorMaterialThievesGuildLeader), SPIKEArmorThievesGuild),
+            (a => a.HasKeyword(Dragonborn.Keyword.DLC2ArmorMaterialNordicHeavy), SPIKEArmorTrueNord),
+            (a => a.FormKey.Equals(Dawnguard.Armor.DLC1ArmorVampireArmorGray)
+                  || a.FormKey.Equals(Dawnguard.Armor.DLC1ArmorVampireArmorGrayLight)
+                  || a.FormKey.Equals(Dawnguard.Armor.DLC1ArmorVampireArmorRed), SPIKEArmorStinksDeath),
+        };
+
+        private static readonly (Func<IArmorGetter, bool> Match, FormLink<IKeywordGetter>? Keyword)[] ArmorRulesWithRequiem =
+            RequiemArmorRules.Concat(VanillaArmorRules).ToArray();
+
+        private static readonly (Func<IArmorGetter, bool> Match, FormLink<IKeywordGetter>? Keyword)[] ArmorRulesWithoutRequiem =
+            NameArmorRules.Concat(VanillaArmorRules).ToArray();
+
         public static Lazy<PatcherSettings> Settings = null!;
 
         public static async Task<int> Main(string[] args)
@@ -141,6 +204,7 @@ namespace GDOPatcher
             if (requiem) Console.WriteLine("Requiem is installed, patching additional armor sets");
 
             var pending = new List<FormLink<IKeywordGetter>>();
+            var armorRules = requiem ? ArmorRulesWithRequiem : ArmorRulesWithoutRequiem;
 
             Console.WriteLine("Tagging armor keywords...");
             var armorCount = 0;
@@ -154,72 +218,12 @@ namespace GDOPatcher
                 if (IsAlreadyPatched(armor)) continue;
 
                 pending.Clear();
-
-                if (requiem)
+                foreach (var (match, keyword) in armorRules)
                 {
-                    if (armor.HasKeyword(REQ_ArmorSet_Aetherium)) pending.Add(SPIKEArmorDwarven);
-                    if (armor.HasKeyword(REQ_ArmorSet_AncientNord)) pending.Add(SPIKEArmorStinksDeath);
-                    if (armor.HasKeyword(REQ_ArmorSet_AncientShrouded)) pending.Add(SPIKEArmorAssassin);
-                    if (armor.HasKeyword(REQ_ArmorSet_Fur)) pending.Add(SPIKEArmorWeak);
-                    if (armor.HasKeyword(REQ_ArmorSet_ImperialLegate)) pending.Add(SPIKEArmorImperial);
-                    if (armor.HasKeyword(REQ_ArmorSet_Hammerfell)) pending.Add(SPIKERedguardMerc);
-                    if (armor.HasKeyword(REQ_ArmorSet_Wolf)) pending.Add(SPIKEArmorTrueNord);
+                    if (!match(armor)) continue;
+                    if (keyword == null) break;
+                    pending.Add(keyword);
                 }
-
-                if (armor.HasKeyword(Skyrim.Keyword.ArmorDarkBrotherhood)) pending.Add(SPIKEArmorAssassin);
-                if (armor.HasKeyword(Skyrim.Keyword.ArmorMaterialDragonplate)) pending.Add(SPIKEArmorDragonBone);
-                if (armor.HasKeyword(Skyrim.Keyword.ArmorMaterialDragonscale)) pending.Add(SPIKEArmorDragonScale);
-                if (armor.HasKeyword(Skyrim.Keyword.ArmorMaterialDwarven)) pending.Add(SPIKEArmorDwarven);
-                if (armor.HasKeyword(Skyrim.Keyword.ArmorMaterialEbony)) pending.Add(SPIKEArmorEbony);
-                if (armor.HasKeyword(Update.Keyword.ArmorMaterialFalmer)) pending.Add(SPIKEArmorStinksDeath);
-                if (armor.HasKeyword(Dawnguard.Keyword.DLC1ArmorMaterielFalmerHeavy)
-                    || armor.HasKeyword(Dawnguard.Keyword.DLC1ArmorMaterielFalmerHeavyOriginal)) pending.Add(SPIKEArmorStinksDeath);
-                if (armor.HasKeyword(Dawnguard.Keyword.DLC1ArmorMaterialFalmerHardened)) pending.Add(SPIKEArmorStinksDeath);
-                if (armor.HasKeyword(Skyrim.Keyword.ArmorMaterialDaedric)) pending.Add(SPIKEArmorFancyBlack);
-                if (armor.HasKeyword(Skyrim.Keyword.ArmorMaterialHide) && !armor.HasKeyword(Skyrim.Keyword.ArmorMaterialScaled)) pending.Add(SPIKEArmorLeather);
-                if (armor.HasKeyword(Skyrim.Keyword.ArmorMaterialImperialHeavy)) pending.Add(SPIKEArmorImperial);
-                if (armor.HasKeyword(Skyrim.Keyword.ArmorMaterialImperialLight) && !armor.HasKeyword(Skyrim.Keyword.ArmorMaterialImperialStudded)) pending.Add(SPIKEArmorImperialScout);
-                if (armor.HasKeyword(Skyrim.Keyword.ArmorMaterialImperialStudded)) pending.Add(SPIKEArmorImperial);
-                if (armor.HasKeyword(Skyrim.Keyword.ArmorMaterialIron)) pending.Add(SPIKEArmorIron);
-                if (armor.HasKeyword(Skyrim.Keyword.ArmorMaterialLeather)) pending.Add(SPIKEArmorLeather);
-                if (armor.HasKeyword(Dragonborn.Keyword.DLC2ArmorMaterialMoragTong)) pending.Add(SPIKEArmorAssassin);
-                if (armor.HasKeyword(Skyrim.Keyword.ArmorMaterialOrcish)) pending.Add(SPIKEArmorOrcish);
-
-                // without Requiem redguard sets have no keyword, so match by name instead
-                if (!requiem && 
-                    (armor.NamedFieldsContain("Redguard") 
-                    || armor.EditorID.Contains("Redguard") 
-                    || armor.NamedFieldsContain("Hammerfell") 
-                    || armor.EditorID.Contains("Hammerfell") 
-                    || armor.NamedFieldsContain("Alik'r") 
-                    || armor.EditorID.Contains("Alikr")))
-                    pending.Add(SPIKERedguardMerc);
-
-                if (armor.HasKeyword(Skyrim.Keyword.ArmorMaterialScaled)) pending.Add(SPIKEArmorScaleShiny);
-
-                if (armor.HasKeyword(Skyrim.Keyword.ArmorMaterialSteel))
-                {
-                    // the Companions cuirass is deliberately left untagged; skip the remaining rules for it
-                    if (armor.FormKey.Equals(Skyrim.Armor.ArmorCompanionsCuirass))
-                    {
-                        if (ApplyArmorKeywords(state, armor, pending)) armorCount++;
-                        continue;
-                    }
-                    pending.Add(SPIKEArmorSteel);
-                }
-
-                if (armor.HasKeyword(Skyrim.Keyword.ArmorMaterialSteelPlate)) pending.Add(SPIKEArmorSteelPlate);
-                if (armor.HasKeyword(Skyrim.Keyword.ArmorMaterialStormcloak)) pending.Add(SPIKEArmorSons);
-                if (armor.HasKeyword(Update.Keyword.ArmorMaterialBearStormcloak)) pending.Add(SPIKEArmorSonsBear);
-                if (armor.HasKeyword(Skyrim.Keyword.ArmorMaterialStudded)) pending.Add(SPIKEArmorBrigand);
-                if (armor.HasKeyword(Update.Keyword.ArmorMaterialThievesGuild)
-                    || armor.HasKeyword(Update.Keyword.ArmorMaterialThievesGuildLeader)) pending.Add(SPIKEArmorThievesGuild);
-                if (armor.HasKeyword(Dragonborn.Keyword.DLC2ArmorMaterialNordicHeavy)) pending.Add(SPIKEArmorTrueNord);
-
-                if (armor.FormKey.Equals(Dawnguard.Armor.DLC1ArmorVampireArmorGray)
-                    || armor.FormKey.Equals(Dawnguard.Armor.DLC1ArmorVampireArmorGrayLight)
-                    || armor.FormKey.Equals(Dawnguard.Armor.DLC1ArmorVampireArmorRed))
-                    pending.Add(SPIKEArmorStinksDeath);
 
                 if (ApplyArmorKeywords(state, armor, pending)) armorCount++;
             }
